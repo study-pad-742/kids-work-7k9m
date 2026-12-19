@@ -3103,23 +3103,14 @@ function drawM100Graph(canvasId, list) {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
 
-  if (!list || list.length === 0) {
-    ctx.fillStyle = '#64748B';
-    ctx.font = 'bold 16px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('まだ きろくが ないよ！ 1回 クリアすると グラフが でるよ', W / 2, H / 2);
-    return;
-  }
-
-  const data = list.slice(-15);
+  const data = (list || []).slice(-15);
   const padL = 62, padR = 24, padT = 26, padB = 38;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const secs = data.map(d => d.sec);
-  const minS = Math.min(...secs);
-  const maxS = Math.max(...secs);
-  const yMin = Math.max(0, Math.floor((minS * 0.85) / 10) * 10);
-  const yMax = Math.max(yMin + 20, Math.ceil((maxS * 1.12) / 10) * 10);
+  const minS = secs.length ? Math.min(...secs) : 120;
+  const maxS = secs.length ? Math.max(...secs) : 210;
+  const yMin = Math.max(0, Math.floor((Math.min(minS, 110) * 0.85) / 10) * 10);
+  const yMax = Math.max(200, Math.ceil((Math.max(maxS, 190) * 1.1) / 10) * 10);
 
   // Horizontal grid & Y labels
   ctx.strokeStyle = '#E2E8F0';
@@ -3136,10 +3127,38 @@ function drawM100Graph(canvasId, list) {
     ctx.fillText(fmtM100Sec(v), padL - 8, y);
   }
 
+  // 陰山メソッド目標タイムライン（3分＝180秒、2分＝120秒）
+  const drawTargetLine = (secVal, col, label) => {
+    if (secVal < yMin || secVal > yMax) return;
+    const y = padT + plotH - ((secVal - yMin) / (yMax - yMin)) * plotH;
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(label, W - padR - 4, y - 3);
+    ctx.restore();
+  };
+  drawTargetLine(180, '#D97706', 'めやす 3分（小2）');
+  drawTargetLine(120, '#E11D48', 'もくひょう 2分（小3〜）');
+
   // Axes
   ctx.strokeStyle = '#94A3B8';
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, H - padB); ctx.lineTo(W - padR, H - padB); ctx.stroke();
+
+  if (data.length === 0) {
+    ctx.fillStyle = '#64748B';
+    ctx.font = 'bold 14.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('1回 クリアすると タイムの せんが でるよ！', padL + plotW / 2, padT + plotH * 0.3);
+    return;
+  }
 
   const pts = data.map((d, idx) => {
     const x = data.length === 1 ? padL + plotW / 2 : padL + (plotW * idx) / (data.length - 1);
