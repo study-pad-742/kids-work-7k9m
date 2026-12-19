@@ -789,7 +789,7 @@
     <div id="kukuLobby" style="text-align:center;">
       <div class="kuku-rule-box">
         <div>🎲 <strong>ランダム 81もん</strong>：1×1 から 9×9 まで ランダムで でるよ！</div>
-        <div>⏱ <strong>5びょう いない</strong>：4つの こたえから はやく えらぼう！</div>
+        <div>⏳ <strong>1かい 5分</strong>：1もん 5びょう いないに、4つの こたえから はやく えらぼう！</div>
         <div>🏆 <strong>3回 れんぞく クリア</strong>：3回 れんぞく せいかい すると、つぎから でないよ！</div>
       </div>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;">
@@ -815,9 +815,10 @@
     <!-- プレイ画面 -->
     <div id="kukuPlay" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;max-width:560px;margin:0 auto 10px;">
+        <span class="m100-clock" id="kukuSessionClock" style="font-size:15px;padding:4px 11px;">⏳ のこり 05:00</span>
         <span class="kuku-badge" id="kukuPlayStats">こんかい：0もん せいかい</span>
         <span class="kuku-badge" id="kukuPlayRemain" style="border-color:#2563EB;color:#1D4ED8;">のこり：81 もん</span>
-        <button class="btn btn-outline" style="padding:6px 12px;font-size:13px;" onclick="finishKukuSession(false)">⏹ おわる</button>
+        <button class="btn btn-outline" style="padding:6px 12px;font-size:13px;" onclick="finishKukuSession(false,false)">⏹ おわる</button>
       </div>
       <div class="kuku-timer-wrap">
         <div class="kuku-timer-text" id="kukuTimerText">⏱ あと 5.0 びょう</div>
@@ -2615,13 +2616,16 @@ function finishSession() {
   playVoiceKey('fb_done', 'おつかれさま！さいごまで よく がんばったね！');
 }
 
-// === かけ算トレーニング（九九 81もん・4択・5秒・3回連続クリアで卒業） ===
+// === かけ算トレーニング（九九 81もん・4択・5秒・1回5分・3回連続クリアで卒業） ===
 const KUKU_STORE_KEY = 'ojuken_kuku_progress';
 const KUKU_TIME_MS = 5000;
+const KUKU_SESSION_MS = 5 * 60 * 1000;
 const KUKU_TARGET_STREAK = 3;
 let kukuTimerId = null, kukuNextTimerId = null, kukuDeadline = 0;
+let kukuSessionTimerId = null, kukuSessionDeadline = 0;
 let kukuCurrent = null, kukuLastKey = '', kukuAnswered = false;
 let kukuSessionAsked = 0, kukuSessionCorrect = 0, kukuSessionNewlyCleared = 0;
+let kukuSessionClearedList = [], kukuSessionMissMap = {};
 
 function getKukuProgress() { return getStore(KUKU_STORE_KEY, {}); }
 function saveKukuProgress(map) { setStore(KUKU_STORE_KEY, map); }
@@ -2648,9 +2652,13 @@ function countKukuCleared(map) {
   return cleared;
 }
 
-function stopKukuTimers() {
+function stopKukuQuestionTimers() {
   if (kukuTimerId) { clearInterval(kukuTimerId); kukuTimerId = null; }
   if (kukuNextTimerId) { clearTimeout(kukuNextTimerId); kukuNextTimerId = null; }
+}
+function stopKukuTimers() {
+  stopKukuQuestionTimers();
+  if (kukuSessionTimerId) { clearInterval(kukuSessionTimerId); kukuSessionTimerId = null; }
 }
 
 function updateKukuHomeBadge() {
@@ -2745,26 +2753,42 @@ function makeKukuChoices(a, b) {
   return shuffleArr([ans, ...picked]);
 }
 
+function updateKukuSessionClock() {
+  const remMs = Math.max(0, kukuSessionDeadline - Date.now());
+  const totSec = Math.ceil(remMs / 1000);
+  const m = Math.floor(totSec / 60);
+  const s = totSec % 60;
+  const el = document.getElementById('kukuSessionClock');
+  if (el) el.textContent = `⏳ のこり ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  if (remMs <= 0) finishKukuSession(false, true);
+}
+
 function startKukuSession() {
   const pool = getKukuPool(getKukuProgress());
   if (pool.length === 0) { renderKukuLobby(); return; }
+  stopKukuTimers();
   kukuSessionAsked = 0; kukuSessionCorrect = 0; kukuSessionNewlyCleared = 0;
+  kukuSessionClearedList = []; kukuSessionMissMap = {};
   kukuLastKey = '';
   document.getElementById('kukuLobby').classList.add('hidden');
   document.getElementById('kukuResult').classList.add('hidden');
   document.getElementById('kukuPlay').classList.remove('hidden');
+  kukuSessionDeadline = Date.now() + KUKU_SESSION_MS;
+  updateKukuSessionClock();
+  kukuSessionTimerId = setInterval(updateKukuSessionClock, 250);
   nextKukuQuestion();
 }
 
 function nextKukuQuestion() {
-  stopKukuTimers();
+  stopKukuQuestionTimers();
+  if (kukuSessionDeadline && Date.now() >= kukuSessionDeadline) { finishKukuSession(false, true); return; }
   const map = getKukuProgress();
   const pool = getKukuPool(map);
   const cleared = 81 - pool.length;
   document.getElementById('kukuProgressBadge').textContent = `クリア：${cleared} / 81`;
   document.getElementById('kukuPlayRemain').textContent = `のこり：${pool.length} もん`;
   document.getElementById('kukuPlayStats').textContent = `こんかい：${kukuSessionCorrect}もん せいかい`;
-  if (pool.length === 0) { finishKukuSession(true); return; }
+  if (pool.length === 0) { finishKukuSession(true, false); return; }
 
   const filtered = pool.length > 1 ? pool.filter(x => x.key !== kukuLastKey) : pool;
   kukuCurrent = filtered[Math.floor(Math.random() * filtered.length)];
@@ -2825,10 +2849,16 @@ function updateKukuTimerUI(remMs = KUKU_TIME_MS) {
   else if (clamped <= 2800) { txt.classList.add('warn'); fill.classList.add('warn'); }
 }
 
+function recordKukuMiss(cur) {
+  const k = cur.key;
+  if (!kukuSessionMissMap[k]) kukuSessionMissMap[k] = { a: cur.a, b: cur.b, ans: cur.a * cur.b, count: 0 };
+  kukuSessionMissMap[k].count++;
+}
+
 function answerKuku(val, btnIdx) {
   if (kukuAnswered || !kukuCurrent) return;
   kukuAnswered = true;
-  stopKukuTimers();
+  stopKukuQuestionTimers();
   kukuSessionAsked++;
 
   const ans = kukuCurrent.a * kukuCurrent.b;
@@ -2850,10 +2880,15 @@ function answerKuku(val, btnIdx) {
       nextStreak = Math.min(KUKU_TARGET_STREAK, nextStreak + 1);
       map[kukuCurrent.key] = nextStreak;
       saveKukuProgress(map);
-      if (nextStreak >= KUKU_TARGET_STREAK) { newlyCleared = true; kukuSessionNewlyCleared++; }
+      if (nextStreak >= KUKU_TARGET_STREAK) {
+        newlyCleared = true;
+        kukuSessionNewlyCleared++;
+        kukuSessionClearedList.push({ a: kukuCurrent.a, b: kukuCurrent.b, ans });
+      }
     }
   } else {
     playTone(false);
+    recordKukuMiss(kukuCurrent);
     if (!isParentMode) {
       nextStreak = 0;
       map[kukuCurrent.key] = 0;
@@ -2886,9 +2921,10 @@ function answerKuku(val, btnIdx) {
 function timeoutKuku() {
   if (kukuAnswered || !kukuCurrent) return;
   kukuAnswered = true;
-  stopKukuTimers();
+  stopKukuQuestionTimers();
   kukuSessionAsked++;
   playTone(false);
+  recordKukuMiss(kukuCurrent);
 
   const ans = kukuCurrent.a * kukuCurrent.b;
   document.querySelectorAll('#kukuChoices .kuku-choice-btn').forEach(b => {
@@ -2910,7 +2946,7 @@ function timeoutKuku() {
   kukuNextTimerId = setTimeout(() => nextKukuQuestion(), 1450);
 }
 
-function finishKukuSession(allCleared) {
+function finishKukuSession(allCleared, timedUp=false) {
   stopKukuTimers();
   document.getElementById('kukuPlay').classList.add('hidden');
   document.getElementById('kukuLobby').classList.add('hidden');
@@ -2918,24 +2954,46 @@ function finishKukuSession(allCleared) {
   const cleared = countKukuCleared(map);
   const remain = 81 - cleared;
   const pct = kukuSessionAsked > 0 ? Math.round((kukuSessionCorrect / kukuSessionAsked) * 100) : 0;
+
+  const clearedHtml = kukuSessionClearedList.length > 0
+    ? kukuSessionClearedList.map(x => `<span style="display:inline-block;background:#DCFCE7;color:#166534;border:1.5px solid #22C55E;border-radius:999px;padding:4px 11px;font-size:14px;font-weight:900;margin:3px;">${x.a}×${x.b}＝${x.ans}</span>`).join('')
+    : '<span style="font-size:13px;color:var(--muted);">こんかいは なし（つぎで クリア できそうな もんだいが あるよ！）</span>';
+
+  const missedList = Object.values(kukuSessionMissMap).sort((x, y) => y.count - x.count).slice(0, 12);
+  const missedHtml = missedList.length > 0
+    ? missedList.map(x => `<span style="display:inline-block;background:#FEE2E2;color:#991B1B;border:1.5px solid #EF4444;border-radius:999px;padding:4px 11px;font-size:14px;font-weight:900;margin:3px;">${x.a}×${x.b}＝${x.ans}${x.count > 1 ? `（${x.count}回）` : ''}</span>`).join('')
+    : '<span style="font-size:14px;font-weight:900;color:#166534;">🌟 まちがい ゼロ！ パーフェクト！</span>';
+
+  const titleTxt = allCleared
+    ? '🎉 81もん ぜんぶ クリア！ すごいね！'
+    : (timedUp ? '⏰ 5分 おつかれさま！ よく がんばったね！' : '✖ かけ算トレーニング おつかれさま！');
+
   const res = document.getElementById('kukuResult');
   res.classList.remove('hidden');
   res.innerHTML = `
-    <div style="font-size:22px;font-weight:900;color:var(--navy);">
-      ${allCleared ? '🎉 81もん ぜんぶ クリア！ すごいね！' : '✖ かけ算トレーニング おつかれさま！'}
-    </div>
+    <div style="font-size:22px;font-weight:900;color:var(--navy);">${titleTxt}</div>
     <div class="score-big">${kukuSessionCorrect} / ${kukuSessionAsked} もん（${pct}%）</div>
-    <div class="lv-badge">🏆 クリア：${cleared} / 81（あたらしく +${kukuSessionNewlyCleared}）</div>
-    <p style="font-size:13.5px;color:var(--muted);margin:6px 0 16px;">
+    <div class="lv-badge">🏆 クリア：${cleared} / 81（きょう +${kukuSessionNewlyCleared}）</div>
+    <div style="text-align:left;max-width:560px;margin:12px auto;display:flex;flex-direction:column;gap:10px;">
+      <div style="background:#F0FDF4;border:2px solid #86EFAC;border-radius:14px;padding:10px 14px;">
+        <div style="font-size:13.5px;font-weight:900;color:#166534;margin-bottom:6px;">🏆 きょう できるようになった もの（つぎから でないよ）</div>
+        <div>${clearedHtml}</div>
+      </div>
+      <div style="background:#FFF1F2;border:2px solid #FDA4AF;border-radius:14px;padding:10px 14px;">
+        <div style="font-size:13.5px;font-weight:900;color:#9F1239;margin-bottom:6px;">🔥 きょう とくに できなかった もの（こたえを みよう）</div>
+        <div>${missedHtml}</div>
+      </div>
+    </div>
+    <p style="font-size:13.5px;color:var(--muted);margin:6px 0 14px;">
       ${isParentMode ? '🔓 親用モードなので きろく していないよ！' : (remain === 0 ? '九九 81もん ぜんぶ 3回 れんぞく クリア！' : `のこり ${remain} もん！ つぎも がんばろう！`)}
     </p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-      ${remain > 0 ? '<button class="btn btn-emerald btn-lg" onclick="startKukuSession()">▶ つづける</button>' : ''}
+      ${remain > 0 ? '<button class="btn btn-emerald btn-lg" onclick="startKukuSession()">▶ もう1回（5分）</button>' : ''}
       <button class="btn btn-primary btn-lg" onclick="renderKukuLobby()">📋 九九ひょうを みる</button>
       <button class="btn btn-outline btn-lg" onclick="showHome()">🏠 ホームへ もどる</button>
     </div>
   `;
-  if (allCleared) playVoiceKey('fb_done', 'ぜんぶ クリア！すごいね！');
+  if (allCleared || timedUp) playVoiceKey('fb_done', 'おつかれさま！よく がんばったね！');
   updateKukuHomeBadge();
 }
 
