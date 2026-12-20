@@ -544,6 +544,32 @@
     border-radius: 12px; padding: 6px 12px; font-size: 14px; font-weight: 900;
     display: inline-flex; align-items: center; gap: 6px;
   }
+  /* === 面接 お手本音声実演＋注意点解説 === */
+  .demo-card {
+    background: #FFFFFF; border: 3px solid #6366F1; border-radius: 20px;
+    padding: 18px 16px; max-width: 640px; margin: 0 auto 14px; text-align: center;
+    box-shadow: 0 4px 14px rgba(99,102,241,0.12);
+  }
+  .demo-chat { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 14px; text-align: left; }
+  .demo-bubble {
+    border-radius: 16px; padding: 12px 14px; border: 2px solid #CBD5E1; background: #F8FAFC;
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .demo-bubble.teacher { background: #EEF2FF; border-color: #A5B4FC; }
+  .demo-bubble.good { background: #F0FDF4; border-color: #86EFAC; }
+  .demo-bubble.bad { background: #FFF1F2; border-color: #FDA4AF; }
+  .demo-bubble.speaking {
+    transform: scale(1.02); border-color: #F59E0B !important;
+    box-shadow: 0 0 0 4px rgba(245,158,11,0.22);
+  }
+  .demo-who { font-size: 12.5px; font-weight: 900; color: var(--muted); margin-bottom: 4px; }
+  .demo-text { font-size: 16.5px; font-weight: 900; color: var(--navy); line-height: 1.55; }
+  .demo-points-box {
+    background: #FFFBEB; border: 2.5px solid #F59E0B; border-radius: 16px;
+    padding: 14px 16px; text-align: left; margin: 14px 0;
+  }
+  .demo-points-title { font-size: 16px; font-weight: 900; color: #B45309; margin-bottom: 8px; }
+  .demo-points-list { display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; font-weight: 800; color: #78350F; line-height: 1.5; }
 
   /* === えいご トレーニング（4ステップ・SRS 新出5＋復習20） === */
   .eng-banner {
@@ -733,6 +759,31 @@
         <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
           <button class="btn btn-primary btn-lg" onclick="playCurrentTip()">🔊 もういちど きく</button>
           <button class="btn btn-emerald btn-lg" style="font-size:18px;padding:14px 28px;" onclick="advanceStep()">👍 わかった！もんだいへ ➡</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- めんせつ おてほん音声実演＋ちゅういてん解説 -->
+    <div id="areaDemo" class="hidden">
+      <div class="demo-card">
+        <div id="demoBadge" class="kanji-badge" style="margin-bottom:6px;">🎧 よい めんせつ おてほん 1 / 3</div>
+        <div id="demoTitle" style="font-size:20px;font-weight:900;color:var(--navy);margin-bottom:4px;"></div>
+        <div style="font-size:13px;font-weight:800;color:var(--muted);">まず おてほんを きいてみよう！ そのあと ちゅういてんが でるよ</div>
+        <div class="demo-chat" id="demoChat"></div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="btn btn-primary btn-lg" id="btnDemoGood" onclick="playInterviewDemo('good')">🔊 いい おてほんを きく</button>
+          <button type="button" class="btn btn-outline btn-lg" id="btnDemoBad" onclick="playInterviewDemo('bad')">👂 おしい れいと ききくらべる</button>
+        </div>
+        <div id="demoPointsBox" class="demo-points-box hidden">
+          <div class="demo-points-title">💡 どこが よかった？ ちゅういてん！</div>
+          <div id="demoPointsList" class="demo-points-list"></div>
+          <div style="margin-top:10px;text-align:center;">
+            <button type="button" class="btn btn-outline" style="font-size:13px;padding:6px 14px;" onclick="playInterviewDemoPoints()">🔊 かいせつを もういちど きく</button>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-amber" id="btnDemoShowPts" onclick="revealInterviewDemoPoints(true)">💡 ちゅういてんを みる</button>
+          <button type="button" class="btn btn-emerald btn-lg hidden" id="btnDemoNext" style="font-size:17px;padding:12px 26px;" onclick="advanceStep()">👍 わかった！つぎへ ➡</button>
         </div>
       </div>
     </div>
@@ -1132,6 +1183,8 @@ function b64ToBlobUrl(b64) {
   return URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
 }
 function stopAllAudio() {
+  if (typeof demoPlayToken !== 'undefined') demoPlayToken++;
+  if (typeof clearDemoSpeaking === 'function') clearDemoSpeaking();
   if (activeAudioEl) { try { activeAudioEl.pause(); activeAudioEl.currentTime = 0; } catch(e) {} }
   try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch(e) {}
 }
@@ -1381,7 +1434,7 @@ const MATRIX_ROWS = [
     steps: [
       { id:'me_s1', name:'2たくマンガ', decks:['ox_manner'] },
       { id:'me_s2', name:'きほん(ろくおん)', decks:['qa_basic'] },
-      { id:'me_s3', name:'おうち(ろくおん)', decks:['qa_home','qa_moral'] },
+      { id:'me_s3', name:'おてほん＋おうち', decks:['qa_demo','qa_home','qa_moral'] },
       { id:'me_s4', name:'4コマ(ろくおん)', decks:['koma'] },
       { pending:true, name:'1たい1 れんしゅう' },
       { pending:true, name:'めんせつ チャレンジ' }
@@ -2339,6 +2392,53 @@ const DECK_ITEMS = {
     { kind:'oral', allowRecord:true, icon:'🎤', sub:'「なぜなら〜」も いってみよう！', audioKey:'qa_3', parent:'一番好きな遊びは何ですか？' },
     { kind:'oral', allowRecord:true, icon:'🎤', sub:'「なぜなら〜」も いってみよう！', audioKey:'qa_5', parent:'好きな動物と理由' }
   ],
+  qa_demo: [
+    {
+      kind: 'demo',
+      badge: '🎧 よい めんせつ おてほん 1 / 3',
+      title: 'おてほん①：こたえ ＋ りゆう の 2ぶん',
+      qText: 'お家で どんな おてつだいを していますか？',
+      goodText: 'はい！ まいにち ごはんの まえに、かぞくの おはしを ならべて います。お母さんが「ありがとう」と わらって くれるので、うれしいです。',
+      badText: '……おはし。',
+      points: [
+        '① さいしょに「はい！」と げんきに へんじを しよう。',
+        '② 「なにを する」＋「どうして うれしいか」の 2ぶんで はなすと はなまる！',
+        '③ さいごは「〜です・ます」で きれいに おわろう。'
+      ],
+      pointsVoice: 'いまの おてほんの ちゅういてんだよ。さいしょに はい と げんきに へんじを しよう。ひとことで おわらずに、なにを するか と、どうして うれしいか の 2ぶんで はなすと とっても いいよ。さいごは です、ます で おわろうね。',
+      parent: '【面接官の見方①】ひとこと回答より「結論＋理由・家族の反応」の2文で自分の日常を語れるかを見ています。丸暗記の棒読みはNG。'
+    },
+    {
+      kind: 'demo',
+      badge: '🎧 よい めんせつ おてほん 2 / 3',
+      title: 'おてほん②：お友だちも うれしい かんがえ',
+      qText: '1つしか ない おもちゃを、お友だちと 2人で つかいたい ときは どうしますか？',
+      goodText: 'はい！ 「いっしょに あそぼう」と いいます。いっしょに できない ときは、じゃんけんで じゅんばんこ に つかいます。',
+      badText: 'ぼくが さきに とったから、わたさない。',
+      points: [
+        '① じぶんだけ じゃなく、お友だちも うれしい かんがえを つたえよう！',
+        '② 「いっしょに」「じゅんばんこ」など、なかよく できる ほうほうを いえると すごいよ！',
+        '③ 先生の 目を みて、さいごまで きいてから こたえよう。'
+      ],
+      pointsVoice: 'いまの おてほんの ちゅういてんだよ。じぶんだけ じゃなくて、おともだちも うれしくなる かんがえを つたえよう。いっしょに あそぶ、じゅんばんこ に つかう、など なかよく できる ほうほうを いえると はなまるだよ。',
+      parent: '【面接官の見方②】道徳・友だち場面では、相手の気持ちへの配慮と「こう解決する」という具体的な行動が言葉にできるかを評価します。'
+    },
+    {
+      kind: 'demo',
+      badge: '🎧 よい めんせつ おてほん 3 / 3',
+      title: 'おてほん③：おもいつかない ときの まほうの ことば',
+      qText: 'もし まほうが 1かい つかえるとしたら、なにを したいですか？',
+      goodText: 'すこし かんがえます。……はい！ そらを とんで、みんなで うみの 上を おさんぽ したいです。上からの けしきを みたいからです。',
+      badText: '…………（ずっと だまって 下を むいてしまう）',
+      points: [
+        '① すぐ おもいつかなくても だいじょうぶ！「すこし かんがえます」と いって いいんだよ。',
+        '② だまって 下を むかないで、先生の 目を みて じぶんの ことばで はなそう！',
+        '③ いいまちがえても「もういちど いいます」で やりなおして OK！'
+      ],
+      pointsVoice: 'いまの おてほんの ちゅういてんだよ。すぐ おもいつかなくても だいじょうぶ。すこし かんがえます、と いって いいんだよ。だまって したを むかないで、せんせいの めを みて じぶんの ことばで はなそうね。',
+      parent: '【面接官の見方③】予想外の質問で黙り込むのが一番もったいないです。「少し考えます」と言って自分の言葉で答えられる子は非常に好印象です。'
+    }
+  ],
   qa_home: [
     { kind:'oral', allowRecord:true, icon:'🎤', sub:'おうちの ことを おしえてね！', audioKey:'qa_7', parent:'お家でどんなお手伝いをしていますか？' },
     { kind:'oral', allowRecord:true, icon:'🎤', sub:'おうちの ことを おしえてね！', audioKey:'qa_8', parent:'お休みの日の過ごし方' },
@@ -2428,7 +2528,7 @@ function renderStep(autoPlay=true) {
   document.getElementById('btnGrade').classList.remove('hidden');
   document.getElementById('btnNext').classList.add('hidden');
 
-  ['areaPrep','areaTip','areaOX','areaPaper','areaOral'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  ['areaPrep','areaTip','areaDemo','areaOX','areaPaper','areaOral'].forEach(id => document.getElementById(id).classList.add('hidden'));
 
   if (st.kind === 'prep') {
     stopAllAudio();
@@ -2450,6 +2550,35 @@ function renderStep(autoPlay=true) {
     document.getElementById('tipPoints').innerHTML = st.points.map(p=>`<div>${p}</div>`).join('');
     if (autoPlay) playVoiceKey(st.audioKey, st.voiceText || st.parent);
     updateReplayButton();
+    return;
+  }
+  if (st.kind === 'demo') {
+    stopAllAudio();
+    document.getElementById('areaDemo').classList.remove('hidden');
+    document.getElementById('memoDock').classList.add('hidden');
+    document.getElementById('demoBadge').textContent = st.badge || '🎧 よい めんせつ おてほん';
+    document.getElementById('demoTitle').textContent = st.title || '';
+    document.getElementById('demoChat').innerHTML = `
+      <div class="demo-bubble teacher" id="demoBubQ">
+        <div class="demo-who">👩‍🏫 先生の しつもん</div>
+        <div class="demo-text">${st.qText}</div>
+      </div>
+      <div class="demo-bubble good" id="demoBubGood">
+        <div class="demo-who">⭕ いい おてほん（こどもの こたえ）</div>
+        <div class="demo-text">${st.goodText}</div>
+      </div>
+      <div class="demo-bubble bad hidden" id="demoBubBad">
+        <div class="demo-who">❌ おしい れい</div>
+        <div class="demo-text">${st.badText}</div>
+      </div>
+    `;
+    document.getElementById('demoPointsList').innerHTML = st.points.map(p => `<div>${p}</div>`).join('');
+    document.getElementById('demoPointsBox').classList.add('hidden');
+    document.getElementById('btnDemoShowPts').classList.remove('hidden');
+    document.getElementById('btnDemoNext').classList.add('hidden');
+    document.getElementById('btnReplay').disabled = false;
+    document.getElementById('btnReplay').textContent = '🔊 おてほんを もういちど';
+    if (autoPlay) playInterviewDemo('good');
     return;
   }
 
@@ -2492,10 +2621,81 @@ function renderStep(autoPlay=true) {
 
 function triggerAutoRead(k, fb) { playedCountThisStep=1; playVoiceKey(k, fb); updateReplayButton(); }
 function playCurrentTip() { const st=sessionSteps[stepIdx]; if(st&&st.kind==='tip') playVoiceKey(st.audioKey, st.voiceText || st.parent); }
+let demoPlayToken = 0;
+function clearDemoSpeaking() {
+  ['demoBubQ','demoBubGood','demoBubBad'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('speaking');
+  });
+}
+function speakJaLine(text, rate, pitch, onDone) {
+  try {
+    if (!('speechSynthesis' in window)) { if (onDone) setTimeout(onDone, 300); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ja-JP'; u.rate = rate; u.pitch = pitch;
+    u.onend = () => { if (onDone) onDone(); };
+    u.onerror = () => { if (onDone) onDone(); };
+    window.speechSynthesis.speak(u);
+  } catch(e) { if (onDone) onDone(); }
+}
+function playInterviewDemo(mode) {
+  const st = sessionSteps[stepIdx];
+  if (!st || st.kind !== 'demo') return;
+  stopAllAudio();
+  clearDemoSpeaking();
+  const tok = ++demoPlayToken;
+  const bubQ = document.getElementById('demoBubQ');
+  const bubGood = document.getElementById('demoBubGood');
+  const bubBad = document.getElementById('demoBubBad');
+  if (mode === 'bad') {
+    if (bubBad) bubBad.classList.remove('hidden');
+    if (bubQ) bubQ.classList.add('speaking');
+    speakJaLine(st.qText, 0.88, 0.95, () => {
+      if (tok !== demoPlayToken) return;
+      clearDemoSpeaking();
+      if (bubBad) bubBad.classList.add('speaking');
+      speakJaLine(st.badText.replace(/（.*?）/g, '') || 'うーん', 0.78, 0.9, () => {
+        if (tok !== demoPlayToken) return;
+        clearDemoSpeaking();
+        revealInterviewDemoPoints(false);
+      });
+    });
+  } else {
+    if (bubQ) bubQ.classList.add('speaking');
+    speakJaLine(st.qText, 0.88, 0.95, () => {
+      if (tok !== demoPlayToken) return;
+      clearDemoSpeaking();
+      if (bubGood) bubGood.classList.add('speaking');
+      speakJaLine(st.goodText, 0.96, 1.25, () => {
+        if (tok !== demoPlayToken) return;
+        clearDemoSpeaking();
+        revealInterviewDemoPoints(true);
+      });
+    });
+  }
+}
+function revealInterviewDemoPoints(autoVoice) {
+  const box = document.getElementById('demoPointsBox');
+  if (box) box.classList.remove('hidden');
+  const btnShow = document.getElementById('btnDemoShowPts');
+  if (btnShow) btnShow.classList.add('hidden');
+  const btnNext = document.getElementById('btnDemoNext');
+  if (btnNext) btnNext.classList.remove('hidden');
+  if (autoVoice) playInterviewDemoPoints();
+}
+function playInterviewDemoPoints() {
+  const st = sessionSteps[stepIdx];
+  if (!st || st.kind !== 'demo') return;
+  stopAllAudio();
+  clearDemoSpeaking();
+  ++demoPlayToken;
+  speakJaLine(st.pointsVoice || st.points.join(' '), 0.92, 1.05);
+}
 function playStoryOnce() { const st=sessionSteps[stepIdx]; if(!st.storyKey)return; playVoiceKey(st.storyKey, st.storyText || 'お話をきこう'); document.getElementById('btnStoryPlay').disabled=true; }
 function startStoryQuestions() { const st=sessionSteps[stepIdx]; document.getElementById('storyCover').classList.add('hidden'); triggerAutoRead(st.audioKey, st.voiceText || st.parent); }
 function replayCurrentAudio() {
   const st=sessionSteps[stepIdx];
+  if (st && st.kind === 'demo') { playInterviewDemo('good'); return; }
   const fb = st.voiceText || st.parent;
   if (isParentMode) { playVoiceKey(st.audioKey, fb); return; }
   if (playedCountThisStep===0) triggerAutoRead(st.audioKey, fb);
