@@ -618,6 +618,54 @@
   .demo-points-title { font-size: 16px; font-weight: 900; color: #B45309; margin-bottom: 8px; }
   .demo-points-list { display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; font-weight: 800; color: #78350F; line-height: 1.5; }
 
+  /* === 面接 3択聞き比べ → 録音フロー === */
+  .qa3-box {
+    background: #F8FAFC; border: 2.5px solid #93C5FD; border-radius: 18px;
+    padding: 14px 12px; margin: 12px 0; text-align: center;
+  }
+  .qa3-phase {
+    display: inline-block; background: #DBEAFE; color: #1E40AF;
+    border-radius: 999px; padding: 5px 14px; font-size: 14px; font-weight: 900; margin-bottom: 12px;
+  }
+  .qa3-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px;
+  }
+  .qa3-card {
+    background: #FFFFFF; border: 3px solid #CBD5E1; border-radius: 16px;
+    padding: 14px 8px; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; gap: 6px; transition: transform 0.12s, border-color 0.15s, background 0.15s;
+  }
+  .qa3-card:active { transform: scale(0.97); }
+  .qa3-card.heard { background: #F0FDF4; border-color: #4ADE80; }
+  .qa3-card.speaking {
+    transform: scale(1.03); border-color: #F59E0B !important; background: #FFFBEB !important;
+    box-shadow: 0 0 0 4px rgba(245,158,11,0.24);
+  }
+  .qa3-card.is-best { background: #DCFCE7 !important; border-color: #16A34A !important; }
+  .qa3-card.is-wrong { background: #FFE4E6 !important; border-color: #E11D48 !important; }
+  .qa3-num { font-size: 34px; font-weight: 900; color: var(--navy); line-height: 1; }
+  .qa3-state { font-size: 12.5px; font-weight: 800; color: var(--muted); }
+  .qa3-card.heard .qa3-state { color: #15803D; }
+  .qa3-pick-wrap {
+    background: #FFFFFF; border: 2px dashed #CBD5E1; border-radius: 14px; padding: 12px 10px;
+  }
+  .qa3-pick-wrap.ready { border-style: solid; border-color: #2563EB; background: #EFF6FF; }
+  .qa3-pick-hint { font-size: 14px; font-weight: 900; color: #64748B; margin-bottom: 10px; }
+  .qa3-pick-wrap.ready .qa3-pick-hint { color: #1D4ED8; }
+  .qa3-pick-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .qa3-pick-btn { padding: 11px 6px !important; font-size: 14px !important; font-weight: 900 !important; }
+  .qa3-pick-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .qa3-feedback {
+    margin-top: 12px; border-radius: 14px; padding: 12px 14px; text-align: left;
+    font-size: 14.5px; font-weight: 800; line-height: 1.55;
+  }
+  .qa3-feedback.ok { background: #DCFCE7; border: 2px solid #22C55E; color: #14532D; }
+  .qa3-feedback.ng { background: #FEF3C7; border: 2px solid #F59E0B; color: #78350F; }
+  .qa3-rec-prompt {
+    background: #FFF1F2; border: 2px solid #FDA4AF; border-radius: 14px;
+    padding: 12px; margin-bottom: 12px;
+  }
+
   /* === えいご トレーニング（4ステップ・SRS 新出5＋復習20） === */
   .eng-banner {
     background: linear-gradient(135deg, #F0F9FF, #E0F2FE);
@@ -894,8 +942,44 @@
         <div id="oralSub" style="font-size:18px;font-weight:800;color:var(--navy);margin:8px 0;"></div>
         <div id="oralExtra"></div>
 
+        <!-- 面接 3択聞き比べ → 自分の答えを録音 -->
+        <div id="qa3Box" class="qa3-box hidden">
+          <div id="qa3PhaseLabel" class="qa3-phase">ステップ1：①・②・③を ぜんぶ おして きこう！</div>
+          <div class="qa3-grid">
+            <button type="button" class="qa3-card" id="qa3Play0" onclick="playQa3Choice(0)">
+              <div class="qa3-num">①</div>
+              <div class="qa3-state" id="qa3State0">🔊 おして きく</div>
+            </button>
+            <button type="button" class="qa3-card" id="qa3Play1" onclick="playQa3Choice(1)">
+              <div class="qa3-num">②</div>
+              <div class="qa3-state" id="qa3State1">🔊 おして きく</div>
+            </button>
+            <button type="button" class="qa3-card" id="qa3Play2" onclick="playQa3Choice(2)">
+              <div class="qa3-num">③</div>
+              <div class="qa3-state" id="qa3State2">🔊 おして きく</div>
+            </button>
+          </div>
+          <div id="qa3PickWrap" class="qa3-pick-wrap">
+            <div id="qa3PickHint" class="qa3-pick-hint">🔒 ①・②・③を ぜんぶ きいたら こたえられるよ！</div>
+            <div class="qa3-pick-row">
+              <button type="button" class="btn btn-primary qa3-pick-btn" id="qa3Pick0" onclick="answerQa3(0)" disabled>① が いちばん いい！</button>
+              <button type="button" class="btn btn-primary qa3-pick-btn" id="qa3Pick1" onclick="answerQa3(1)" disabled>② が いちばん いい！</button>
+              <button type="button" class="btn btn-primary qa3-pick-btn" id="qa3Pick2" onclick="answerQa3(2)" disabled>③ が いちばん いい！</button>
+            </div>
+          </div>
+          <div id="qa3Feedback" class="qa3-feedback hidden"></div>
+          <div id="qa3ToRecWrap" class="hidden" style="margin-top:12px;">
+            <button type="button" class="btn btn-emerald btn-lg" onclick="startQa3RecordPhase()">🎙 つぎは じぶんの こたえを ろくおん しよう！ ➡</button>
+          </div>
+        </div>
+
         <!-- 面接・4コマ用 録音＆聞き直しパネル -->
         <div id="recPanel" class="rec-panel hidden">
+          <div id="qa3RecPrompt" class="qa3-rec-prompt hidden">
+            <div style="font-size:17px;font-weight:900;color:var(--navy);margin-bottom:4px;">ステップ2：じぶんなら どう こたえる？ ろくおん してみよう！</div>
+            <div style="font-size:13.5px;font-weight:800;color:#9F1239;margin-bottom:8px;">👨‍👩‍👧 ろくおん できたら、パパ・ママに きいて もらおうね！</div>
+            <button type="button" class="btn btn-outline" style="font-size:13px;padding:6px 14px;" onclick="replayQa3Question()">🔊 しつもんを もういちど きく</button>
+          </div>
           <div id="recStatus" class="rec-status">🎙 こえを ろくおん して、あとで いっしょに ききなおそう！</div>
           <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
             <button class="btn btn-rose" id="btnRecStart" onclick="startRecording()">🔴 ろくおん スタート</button>
@@ -904,9 +988,9 @@
           <audio id="recPlayer" class="rec-audio hidden" controls playsinline></audio>
         </div>
 
-        <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-          <button class="btn btn-emerald btn-lg" onclick="recordOral(true)">⭕ できた！（つぎへ ➡）</button>
-          <button class="btn btn-rose btn-lg" onclick="recordOral(false)">△ もうすこし（つぎへ ➡）</button>
+        <div id="oralJudgeRow" style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-emerald btn-lg" id="btnOralOk" onclick="recordOral(true)">⭕ できた！（つぎへ ➡）</button>
+          <button class="btn btn-rose btn-lg" id="btnOralNg" onclick="recordOral(false)">△ もうすこし（つぎへ ➡）</button>
         </div>
       </div>
     </div>
@@ -1252,6 +1336,7 @@ function b64ToBlobUrl(b64) {
 function stopAllAudio() {
   if (typeof demoPlayToken !== 'undefined') demoPlayToken++;
   if (typeof clearDemoSpeaking === 'function') clearDemoSpeaking();
+  if (typeof clearQa3Speaking === 'function') clearQa3Speaking();
   if (activeAudioEl) { try { activeAudioEl.pause(); activeAudioEl.currentTime = 0; } catch(e) {} }
   try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch(e) {}
 }
@@ -2455,9 +2540,45 @@ const DECK_ITEMS = {
     { kind:'ox', audioKey:'ox_4', okImg:'man_4_ok', ngImg:'man_4_ng', okTxt:'いすの よこで おじぎする', ngTxt:'おじぎ せず はしって かえる', okSide:'left',  parent:'お作法⑤（退室）：椅子の横でお辞儀（左） vs 走って帰る（右）' }
   ],
   qa_basic: [
-    { kind:'oral', allowRecord:true, icon:'🎤', sub:'めを みて、「〜です・ます」で こたえよう！', audioKey:'qa_0', parent:'お名前と何歳か' },
-    { kind:'oral', allowRecord:true, icon:'🎤', sub:'「なぜなら〜」も いってみよう！', audioKey:'qa_3', parent:'一番好きな遊びは何ですか？' },
-    { kind:'oral', allowRecord:true, icon:'🎤', sub:'「なぜなら〜」も いってみよう！', audioKey:'qa_5', parent:'好きな動物と理由' }
+    {
+      kind:'oral', allowRecord:true, icon:'🎤',
+      sub:'①・②・③を ききくらべて、いちばん いい こたえを えらぼう！',
+      audioKey:'qa_0',
+      bestIdx: 1,
+      choices3: [
+        { audioKey:'qa_0_c0', text:'……ごさい。' },
+        { audioKey:'qa_0_c1', text:'はい！ やまだ たろう です。ごさい です。よろしく おねがいします！' },
+        { audioKey:'qa_0_c2', text:'えーっと、いいたくない！' }
+      ],
+      tipText: 'さいしょに「はい！」と げんきに へんじをして、おなまえと なんさいかを「〜です」で いえると はなまるだよ！',
+      parent:'お名前と何歳か（①「……ごさい。」／②⭕「はい！やまだたろうです。ごさいです。よろしくおねがいします！」／③「えーっと、いいたくない！」）'
+    },
+    {
+      kind:'oral', allowRecord:true, icon:'🎤',
+      sub:'①・②・③を ききくらべて、いちばん いい こたえを えらぼう！',
+      audioKey:'qa_3',
+      bestIdx: 0,
+      choices3: [
+        { audioKey:'qa_3_c0', text:'はい！ おにごっこが いちばん すきです。おともだちと みんなで はしるのが たのしいからです。' },
+        { audioKey:'qa_3_c1', text:'ブロック。' },
+        { audioKey:'qa_3_c2', text:'あそぶのは きらいだから、なにも ないよ。' }
+      ],
+      tipText: '「なにが すき」＋「どうして たのしいか」の 2ぶんで はなすと とっても いいよ！',
+      parent:'一番好きな遊びは何ですか？（①⭕「はい！おにごっこがいちばんすきです。おともだちとみんなではしるのがたのしいからです。」／②「ブロック。」／③「あそぶのはきらいだから、なにもないよ。」）'
+    },
+    {
+      kind:'oral', allowRecord:true, icon:'🎤',
+      sub:'①・②・③を ききくらべて、いちばん いい こたえを えらぼう！',
+      audioKey:'qa_5',
+      bestIdx: 2,
+      choices3: [
+        { audioKey:'qa_5_c0', text:'うさぎ。' },
+        { audioKey:'qa_5_c1', text:'どうぶつは よく わからないから、しらない。' },
+        { audioKey:'qa_5_c2', text:'はい！ ぞうが すきです。ながい はなで おみずを のむところが かっこいいからです。' }
+      ],
+      tipText: 'すきな どうぶつと、「どこが すきか」を じぶんの ことばで つたえよう！',
+      parent:'好きな動物と理由（①「うさぎ。」／②「どうぶつはよくわからないから、しらない。」／③⭕「はい！ぞうがすきです。ながいはなでおみずをのむところがっこいいからです。」）'
+    }
   ],
   qa_demo: [
     {
@@ -2507,14 +2628,86 @@ const DECK_ITEMS = {
     }
   ],
   qa_home: [
-    { kind:'oral', allowRecord:true, icon:'🎤', sub:'おうちの ことを おしえてね！', audioKey:'qa_7', parent:'お家でどんなお手伝いをしていますか？' },
-    { kind:'oral', allowRecord:true, icon:'🎤', sub:'おうちの ことを おしえてね！', audioKey:'qa_8', parent:'お休みの日の過ごし方' },
-    { kind:'oral', allowRecord:true, icon:'🎤', sub:'おうちの ことを おしえてね！', audioKey:'qa_9', parent:'お母さんの好きなところ' }
+    {
+      kind:'oral', allowRecord:true, icon:'🎤',
+      sub:'①・②・③を ききくらべて、いちばん いい こたえを えらぼう！',
+      audioKey:'qa_7',
+      bestIdx: 1,
+      choices3: [
+        { audioKey:'qa_7_c0', text:'おてつだいは めんどくさいから、なにも やりません。' },
+        { audioKey:'qa_7_c1', text:'はい！ ごはんの まえに、かぞくの おはしを ならべています。おかあさんが ありがとうと いってくれるので うれしいです。' },
+        { audioKey:'qa_7_c2', text:'……おはし。' }
+      ],
+      tipText: 'なにを しているかと、やった ときの きもちも いっしょに はなすと はなまるだよ！',
+      parent:'お家でどんなお手伝いをしていますか？（①「おてつだいはめんどくさいから…」／②⭕「はい！ごはんのまえにかぞくのおはしをならべています…」／③「……おはし。」）'
+    },
+    {
+      kind:'oral', allowRecord:true, icon:'🎤',
+      sub:'①・②・③を ききくらべて、いちばん いい こたえを えらぼう！',
+      audioKey:'qa_8',
+      bestIdx: 2,
+      choices3: [
+        { audioKey:'qa_8_c0', text:'ずっと テレビを みて、ねているだけだよ。' },
+        { audioKey:'qa_8_c1', text:'こうえん。' },
+        { audioKey:'qa_8_c2', text:'はい！ かぞくと こうえんへ いって、ボールあそびを しました。みんなで わらって たのしかったです。' }
+      ],
+      tipText: '「だれと」「なにを したか」「たのしかった きもち」を つたえられると すごいよ！',
+      parent:'お休みの日の過ごし方（①「ずっとテレビをみてねているだけだよ。」／②「こうえん。」／③⭕「はい！かぞくとこうえんへいって、ボールあそびをしました…」）'
+    },
+    {
+      kind:'oral', allowRecord:true, icon:'🎤',
+      sub:'①・②・③を ききくらべて、いちばん いい こたえを えらぼう！',
+      audioKey:'qa_9',
+      bestIdx: 0,
+      choices3: [
+        { audioKey:'qa_9_c0', text:'はい！ やさしくて、おいしい ごはんを つくってくれる ところが すきです。とくに カレーが だいすきです。' },
+        { audioKey:'qa_9_c1', text:'んー、べつに ないよ。' },
+        { audioKey:'qa_9_c2', text:'やさしい。' }
+      ],
+      tipText: '「やさしい」だけでなく、どんな ところが すきか ぐたいてきに はなすと つたわるよ！',
+      parent:'お母さんの好きなところ（①⭕「はい！やさしくて、おいしいごはんをつくってくれるところがすきです…」／②「んー、べつにないよ。」／③「やさしい。」）'
+    }
   ],
   qa_moral: [
-    { kind:'oral', allowRecord:true, icon:'🎤', sub:'じぶんの あたまで かんがえて こたえよう！', audioKey:'qa_12', parent:'友達が花瓶を割って黙って行ったら？' },
-    { kind:'oral', allowRecord:true, icon:'🎤', sub:'じぶんの あたまで かんがえて こたえよう！', audioKey:'qa_14', parent:'1つしかないおもちゃを2人で使いたいときは？' },
-    { kind:'oral', allowRecord:true, icon:'🎤', sub:'つまったら「すこし かんがえます」でOK！', audioKey:'qa_18', parent:'魔法が1回使えるとしたら？' }
+    {
+      kind:'oral', allowRecord:true, icon:'🎤',
+      sub:'①・②・③を ききくらべて、いちばん いい こたえを えらぼう！',
+      audioKey:'qa_12',
+      bestIdx: 1,
+      choices3: [
+        { audioKey:'qa_12_c0', text:'しらぬふりをして、ぼくも どこかへ いきます。' },
+        { audioKey:'qa_12_c1', text:'はい！ けがを すると あぶないので、すぐ せんせいに おしえます。そのあと、おともだちにも やさしく こえを かけます。' },
+        { audioKey:'qa_12_c2', text:'おともだちを おおきな こえで おこります。' }
+      ],
+      tipText: 'あぶない ときは まず せんせいに おしえて、おともだちの きもちも かんがえられると はなまるだよ！',
+      parent:'友達が花瓶を割って黙って行ったら？（①「しらぬふりをして…」／②⭕「はい！けがをするとあぶないので、すぐせんせいにおしえます…」／③「おともだちをおおきなこえでおこります。」）'
+    },
+    {
+      kind:'oral', allowRecord:true, icon:'🎤',
+      sub:'①・②・③を ききくらべて、いちばん いい こたえを えらぼう！',
+      audioKey:'qa_14',
+      bestIdx: 2,
+      choices3: [
+        { audioKey:'qa_14_c0', text:'ぼくが さきに みつけたから、ぜったい わたさない！' },
+        { audioKey:'qa_14_c1', text:'けんかになるから、おもちゃを かくします。' },
+        { audioKey:'qa_14_c2', text:'はい！ いっしょに あそぼうと いいます。いっしょに できない ときは、じゃんけんで じゅんばんこに つかいます。' }
+      ],
+      tipText: '「いっしょに」「じゅんばんこ」など、おともだちも うれしい ほうほうを かんがえよう！',
+      parent:'1つしかないおもちゃを2人で使いたいときは？（①「ぼくがさきにみつけたから…」／②「けんかになるからおもちゃをかくします。」／③⭕「はい！いっしょにあそぼうといいます…」）'
+    },
+    {
+      kind:'oral', allowRecord:true, icon:'🎤',
+      sub:'①・②・③を ききくらべて、いちばん いい こたえを えらぼう！',
+      audioKey:'qa_18',
+      bestIdx: 0,
+      choices3: [
+        { audioKey:'qa_18_c0', text:'すこし かんがえます。……はい！ そらを とんで、みんなで うみの うえを おさんぽ したいです。うえからの けしきを みたいからです。' },
+        { audioKey:'qa_18_c1', text:'うーん、なにも おもいつかない。' },
+        { audioKey:'qa_18_c2', text:'まほうなんて ないから、わからないよ。' }
+      ],
+      tipText: 'すぐ おもいつかなくても「すこし かんがえます」と いって、じぶんの ことばで はなせば OKだよ！',
+      parent:'魔法が1回使えるとしたら？（①⭕「すこしかんがえます。はい！そらをとんで…」／②「うーん、なにもおもいつかない。」／③「まほうなんてないから、わからないよ。」）'
+    }
   ],
   koma: [
     { kind:'oral', allowRecord:true, icon:'📖', sub:'4コマ えほん おはなしづくり！', audioKey:'koma_prompt', isKoma:true, parent:'1〜4番目を見てお話を作る（名前・気持ち・セリフの3ルール）' }
@@ -2679,7 +2872,16 @@ function renderStep(autoPlay=true) {
     document.getElementById('oralExtra').innerHTML = st.isKoma
       ? `<div class="koma-grid">${['koma1','koma2','koma3','koma4'].map((k,i)=>`<div class="koma-card"><div style="font-size:12px;font-weight:800;color:var(--navy)">${i+1}ばんめ</div><img src="${IMG_DATA[k]}"></div>`).join('')}</div>`
       : '';
-    document.getElementById('recPanel').classList.toggle('hidden', !st.allowRecord);
+    if (st.choices3 && st.choices3.length === 3) {
+      initQa3UI(st);
+    } else {
+      document.getElementById('qa3Box').classList.add('hidden');
+      document.getElementById('qa3RecPrompt').classList.add('hidden');
+      document.getElementById('recPanel').classList.toggle('hidden', !st.allowRecord);
+      document.getElementById('oralJudgeRow').classList.remove('hidden');
+      document.getElementById('btnOralOk').textContent = '⭕ できた！（つぎへ ➡）';
+      document.getElementById('btnOralNg').textContent = '△ もうすこし（つぎへ ➡）';
+    }
     if (autoPlay) triggerAutoRead(st.audioKey, st.voiceText || st.parent);
   }
   updateReplayButton();
@@ -2870,7 +3072,112 @@ function answerAB(side) {
   const btn=document.getElementById('btnOXNext'); btn.classList.remove('hidden');
   btn.textContent=(stepIdx+1<sessionSteps.length)?'つぎへ ➡（すぐよみあげ）':'🏆 けっかを みる';
 }
-function recordOral(isOk) { stopRecording(true); stepResults[stepIdx]=isOk; playTone(isOk); advanceStep(); }
+let qa3Heard = [false, false, false], qa3Answered = false, qa3QuizOk = true;
+function clearQa3Speaking() {
+  for (let i = 0; i < 3; i++) {
+    const el = document.getElementById('qa3Play' + i);
+    if (el) el.classList.remove('speaking');
+  }
+}
+function initQa3UI(st) {
+  qa3Heard = [false, false, false];
+  qa3Answered = false;
+  qa3QuizOk = false;
+  document.getElementById('qa3Box').classList.remove('hidden');
+  document.getElementById('qa3PhaseLabel').textContent = 'ステップ1：①・②・③を ぜんぶ おして きこう！';
+  document.getElementById('qa3PickWrap').classList.remove('ready');
+  document.getElementById('qa3PickHint').textContent = '🔒 ①・②・③を ぜんぶ きいたら こたえられるよ！';
+  document.getElementById('qa3Feedback').classList.add('hidden');
+  document.getElementById('qa3Feedback').classList.remove('ok', 'ng');
+  document.getElementById('qa3ToRecWrap').classList.add('hidden');
+  for (let i = 0; i < 3; i++) {
+    const card = document.getElementById('qa3Play' + i);
+    const state = document.getElementById('qa3State' + i);
+    const pick = document.getElementById('qa3Pick' + i);
+    card.classList.remove('heard', 'speaking', 'is-best', 'is-wrong');
+    state.textContent = '🔊 おして きく';
+    pick.disabled = true;
+  }
+  document.getElementById('recPanel').classList.add('hidden');
+  document.getElementById('qa3RecPrompt').classList.add('hidden');
+  document.getElementById('oralJudgeRow').classList.add('hidden');
+}
+function playQa3Choice(idx) {
+  const st = sessionSteps[stepIdx];
+  if (!st || !st.choices3 || !st.choices3[idx]) return;
+  stopAllAudio();
+  const c = st.choices3[idx];
+  const card = document.getElementById('qa3Play' + idx);
+  const state = document.getElementById('qa3State' + idx);
+  card.classList.add('speaking');
+  const markHeard = () => {
+    qa3Heard[idx] = true;
+    card.classList.add('heard');
+    state.textContent = '✅ きいたよ（もう1かい）';
+    if (!qa3Answered && qa3Heard.every(Boolean)) {
+      document.getElementById('qa3PickWrap').classList.add('ready');
+      document.getElementById('qa3PickHint').textContent = '✨ ぜんぶ きいたね！ いちばん いい こたえを えらぼう！';
+      for (let i = 0; i < 3; i++) document.getElementById('qa3Pick' + i).disabled = false;
+    }
+  };
+  markHeard();
+  const b64 = getAudioMap()[c.audioKey];
+  if (b64) {
+    playVoiceKey(c.audioKey, c.text);
+    if (activeAudioEl) activeAudioEl.onended = () => clearQa3Speaking();
+  } else {
+    const tok = ++demoPlayToken;
+    speakJaLine(c.text, 0.94, 1.18, () => {
+      if (tok === demoPlayToken) clearQa3Speaking();
+    });
+  }
+}
+function answerQa3(idx) {
+  const st = sessionSteps[stepIdx];
+  if (!st || !st.choices3 || qa3Answered || !qa3Heard.every(Boolean)) return;
+  qa3Answered = true;
+  const nums = ['①', '②', '③'];
+  qa3QuizOk = (idx === st.bestIdx);
+  playTone(qa3QuizOk);
+  for (let i = 0; i < 3; i++) {
+    document.getElementById('qa3Pick' + i).disabled = true;
+    if (i === st.bestIdx) document.getElementById('qa3Play' + i).classList.add('is-best');
+    else if (i === idx) document.getElementById('qa3Play' + i).classList.add('is-wrong');
+  }
+  const fb = document.getElementById('qa3Feedback');
+  fb.classList.remove('hidden', 'ok', 'ng');
+  fb.classList.add(qa3QuizOk ? 'ok' : 'ng');
+  const head = qa3QuizOk
+    ? `⭕ せいかい！ ${nums[st.bestIdx]} が いちばん いい こたえ だよ！`
+    : `おしい！ いちばん いい こたえは ${nums[st.bestIdx]} だよ。`;
+  fb.innerHTML = `<div style="margin-bottom:4px;">${head}</div><div>💡 ${st.tipText || ''}</div>`;
+  playVoiceKey(qa3QuizOk ? 'fb_ok' : 'fb_ng', qa3QuizOk ? 'せいかい！' : 'おしい！');
+  document.getElementById('qa3ToRecWrap').classList.remove('hidden');
+}
+function startQa3RecordPhase() {
+  const st = sessionSteps[stepIdx];
+  stopAllAudio();
+  document.getElementById('qa3Box').classList.add('hidden');
+  document.getElementById('oralSub').textContent = 'じぶんなら どう こたえる？ ろくおん して パパ・ママに きいて もらおう！';
+  document.getElementById('recPanel').classList.remove('hidden');
+  document.getElementById('qa3RecPrompt').classList.remove('hidden');
+  document.getElementById('oralJudgeRow').classList.remove('hidden');
+  document.getElementById('btnOralOk').textContent = '⭕ パパ・ママOK！（つぎへ ➡）';
+  document.getElementById('btnOralNg').textContent = '△ もうすこし（つぎへ ➡）';
+  if (st) playVoiceKey(st.audioKey, st.voiceText || st.parent);
+}
+function replayQa3Question() {
+  const st = sessionSteps[stepIdx];
+  if (st) playVoiceKey(st.audioKey, st.voiceText || st.parent);
+}
+function recordOral(isOk) {
+  stopRecording(true);
+  const st = sessionSteps[stepIdx];
+  const finalOk = (st && st.choices3) ? (qa3QuizOk && isOk) : isOk;
+  stepResults[stepIdx] = finalOk;
+  playTone(finalOk);
+  advanceStep();
+}
 function advanceStep() {
   if (stepIdx+1<sessionSteps.length) { stepIdx++; renderStep(true); }
   else finishSession();
@@ -2878,8 +3185,8 @@ function advanceStep() {
 
 function finishSession() {
   stopRecording(true);
-  ['areaPrep','areaTip','areaOX','areaPaper','areaOral','gradeBanner','memoDock'].forEach(id=>document.getElementById(id).classList.add('hidden'));
-  const graded = sessionSteps.map((s,i)=>(s.kind!=='tip'&&s.kind!=='prep')?i:-1).filter(i=>i>=0);
+  ['areaPrep','areaTip','areaDemo','areaOX','areaPaper','areaOral','gradeBanner','memoDock'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  const graded = sessionSteps.map((s,i)=>(s.kind!=='tip'&&s.kind!=='prep'&&s.kind!=='demo')?i:-1).filter(i=>i>=0);
   const total = graded.length || 1;
   const correct = graded.filter(i=>stepResults[i]===true).length;
   const pct = Math.round((correct/total)*100);
